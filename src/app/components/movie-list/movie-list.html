@@ -1,0 +1,8 @@
+<div class="movie-grid">
+  @for (movie of movieService.movieList; track movie.id) {
+    <div class="movie-card" (click)="navigateTo(movie.id)">
+      <img [src]="'https://image.tmdb.org/t/p/w500/' + movie.poster_path" />
+      <h3>{{ movie.title }}</h3>
+    </div>
+  }
+</div>

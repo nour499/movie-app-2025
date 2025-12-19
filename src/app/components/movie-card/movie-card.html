@@ -1,0 +1,254 @@
+@if(movie && !hasError){
+<div class="movie-detail-page">
+  <button class="back-button" (click)="goBack()" aria-label="Go back">
+    <fa-icon [icon]="faArrowLeft" aria-hidden="true"></fa-icon>
+    <span>Back</span>
+  </button>
+  
+  <div class="movie-poster">
+    <!-- Image principale avec lazy loading -->
+    <img 
+      [src]="getImageUrl(movie.poster_path, 'w300')"
+      [alt]="movie.title + ' poster'"
+      loading="eager"
+      (load)="onImageLoad()"
+      (error)="handleImageError($event)"
+      [class.loaded]="imageLoaded"
+      width="300"
+      height="450"
+    />
+    
+    <!-- Fallback pour image manquante -->
+    @if (!movie.poster_path) {
+      <div class="no-poster-large" aria-hidden="true">
+        <fa-icon [icon]="faImage"></fa-icon>
+        <span>No poster available</span>
+      </div>
+    }
+    
+    <!-- Loading spinner -->
+    @if (!imageLoaded && movie.poster_path) {
+      <div class="image-loading" aria-hidden="true">
+        <fa-icon [icon]="faSpinner" class="fa-spin"></fa-icon>
+      </div>
+    }
+  </div>
+
+  <div class="info">
+    <!-- Titre -->
+    <h1>{{ movie.title }}</h1>
+    
+    <!-- Bouton Wishlist -->
+    <button
+      (click)="addToWishList(movie)"
+      [disabled]="buttonDisabled"
+      class="wishlist-toggle"
+      [class.in-wishlist]="buttonDisabled"
+      aria-label="Add to wishlist"
+    >
+      @if (buttonDisabled) {
+        <fa-icon [icon]="faHeartSolid" aria-hidden="true"></fa-icon>
+        <span>In Your Wishlist</span>
+      } @else {
+        <fa-icon [icon]="faHeartRegular" aria-hidden="true"></fa-icon>
+        <span>Add to Wishlist</span>
+      }
+    </button>
+
+    <!-- Métadonnées -->
+    <div class="meta">
+      <!-- Date de sortie -->
+      <div class="meta-item">
+        <span class="meta-label">Release Date</span>
+        <span class="meta-value">
+          <fa-icon [icon]="faCalendar" aria-hidden="true"></fa-icon>
+          {{ movie.release_date ? (movie.release_date | date: 'longDate') : 'Unknown' }}
+        </span>
+      </div>
+      
+      <!-- Note -->
+      <div class="meta-item">
+        <span class="meta-label">Rating</span>
+        <span class="meta-value">
+          <fa-icon [icon]="faStar" aria-hidden="true"></fa-icon>
+          @if (movie.vote_average) {
+            {{ movie.vote_average.toFixed(1) }}/10
+          } @else {
+            N/A
+          }
+          @if (movie.vote_count) {
+            <span class="rating-count">({{ movie.vote_count }} votes)</span>
+          }
+        </span>
+      </div>
+      
+      <!-- Votes -->
+      @if (movie.vote_count) {
+        <div class="meta-item">
+          <span class="meta-label">Total Votes</span>
+          <span class="meta-value">
+            <fa-icon [icon]="faUsers" aria-hidden="true"></fa-icon>
+            {{ movie.vote_count | number }}
+          </span>
+        </div>
+      }
+      
+      <!-- Durée -->
+      @if (movie.runtime) {
+        <div class="meta-item">
+          <span class="meta-label">Duration</span>
+          <span class="meta-value">
+            <fa-icon [icon]="faClock" aria-hidden="true"></fa-icon>
+            {{ formatRuntime(movie.runtime) }}
+          </span>
+        </div>
+      }
+    </div>
+
+    <!-- Genres -->
+    @if (movie.genres && movie.genres.length > 0) {
+      <div class="genres">
+        <span class="meta-label">Genres</span>
+        <div class="genres-list" role="list" aria-label="Movie genres">
+          @for (genre of movie.genres; track genre.id) {
+            <span class="genre" role="listitem">
+              {{ genre.name }}
+            </span>
+          }
+        </div>
+      </div>
+    }
+
+    <!-- Tagline -->
+    @if (movie.tagline) {
+      <div class="tagline">
+        <fa-icon [icon]="faInfoCircle" aria-hidden="true"></fa-icon>
+        <em>"{{ movie.tagline }}"</em>
+      </div>
+    }
+
+    <!-- Synopsis -->
+    <div class="overview-section">
+      <h2>
+        <fa-icon [icon]="faInfoCircle" aria-hidden="true"></fa-icon>
+        Overview
+      </h2>
+      <p class="overview">{{ movie.overview || 'No overview available.' }}</p>
+    </div>
+
+    <!-- Informations supplémentaires -->
+    @if (movie.budget || movie.revenue || movie.original_language) {
+      <div class="additional-info">
+        <!-- Budget -->
+        @if (movie.budget && movie.budget > 0) {
+          <div class="info-item">
+            <span class="info-label">Budget</span>
+            <span class="info-value">
+              <fa-icon [icon]="faDollarSign" aria-hidden="true"></fa-icon>
+              {{ formatCurrency(movie.budget) }}
+            </span>
+          </div>
+        }
+        
+        <!-- Revenue -->
+        @if (movie.revenue && movie.revenue > 0) {
+          <div class="info-item">
+            <span class="info-label">Revenue</span>
+            <span class="info-value">
+              <fa-icon [icon]="faDollarSign" aria-hidden="true"></fa-icon>
+              {{ formatCurrency(movie.revenue) }}
+            </span>
+          </div>
+        }
+        
+        <!-- Original Language -->
+        @if (movie.original_language) {
+          <div class="info-item">
+            <span class="info-label">Original Language</span>
+            <span class="info-value">
+              <fa-icon [icon]="faLanguage" aria-hidden="true"></fa-icon>
+              {{ movie.original_language | uppercase }}
+            </span>
+          </div>
+        }
+      </div>
+    }
+  </div>
+</div>
+} 
+
+@else if (isLoading && !hasError) {
+<!-- Skeleton loader -->
+<div class="skeleton-loader" aria-busy="true" aria-label="Loading movie details">
+  <div class="loading-state">
+    <fa-icon [icon]="faSpinner" class="loading-spinner fa-spin" aria-hidden="true"></fa-icon>
+    <p>Loading movie details...</p>
+  </div>
+  
+  <div class="movie-detail-page skeleton-grid">
+    <div class="back-button skeleton">
+      <div class="skeleton-icon"></div>
+      <div class="skeleton-text" style="width: 60px;"></div>
+    </div>
+    
+    <div class="movie-poster">
+      <div class="skeleton skeleton-poster"></div>
+    </div>
+    
+    <div class="info">
+      <!-- Titre skeleton -->
+      <div class="skeleton skeleton-title" style="width: 80%;"></div>
+      
+      <!-- Bouton skeleton -->
+      <div class="skeleton skeleton-button" style="width: 200px;"></div>
+      
+      <!-- Métadonnées skeleton -->
+      <div class="meta">
+        @for (item of [1,2,3,4]; track item) {
+          <div class="meta-item">
+            <div class="skeleton skeleton-text" style="width: 100px;"></div>
+            <div class="skeleton skeleton-text" style="width: 150px;"></div>
+          </div>
+        }
+      </div>
+      
+      <!-- Genres skeleton -->
+      <div class="skeleton skeleton-text" style="width: 120px; margin-top: 20px;"></div>
+      <div class="genres-list" style="display: flex; gap: 10px; margin-top: 10px;">
+        @for (item of [1,2,3]; track item) {
+          <div class="skeleton skeleton-text" style="width: 70px; height: 30px;"></div>
+        }
+      </div>
+      
+      <!-- Overview skeleton -->
+      <div class="skeleton skeleton-text" style="width: 100px; margin-top: 30px;"></div>
+      <div class="skeleton skeleton-text" style="width: 100%; margin-top: 10px;"></div>
+      <div class="skeleton skeleton-text" style="width: 100%;"></div>
+      <div class="skeleton skeleton-text" style="width: 80%;"></div>
+    </div>
+  </div>
+</div>
+} 
+
+@else if (hasError) {
+<!-- État d'erreur -->
+<div class="error-state" role="alert">
+  <div class="error-content">
+    <fa-icon [icon]="faExclamationCircle" class="error-icon" aria-hidden="true"></fa-icon>
+    <h3>Unable to Load Movie</h3>
+    <p>{{ errorMessage || 'Sorry, we couldn\'t load the movie details.' }}</p>
+    <div class="error-actions">
+      <button class="back-button" (click)="goBack()">
+        <fa-icon [icon]="faArrowLeft" aria-hidden="true"></fa-icon>
+        <span>Go Back</span>
+      </button>
+      <button class="retry-button" (click)="loadMovie()">
+        @if (isLoading) {
+          <fa-icon [icon]="faSpinner" class="fa-spin" aria-hidden="true"></fa-icon>
+        }
+        <span>Try Again</span>
+      </button>
+    </div>
+  </div>
+</div>
+}

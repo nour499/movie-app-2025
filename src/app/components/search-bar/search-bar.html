@@ -1,0 +1,217 @@
+<!-- Section de recherche -->
+<section class="search-section" aria-label="Movie search">
+  <div class="search-container">
+    <div class="search-input-wrapper">
+      <fa-icon [icon]="faMagnifyingGlass" class="search-icon" aria-hidden="true"></fa-icon>
+      <input
+        type="text"
+        [(ngModel)]="searchValue"
+        (ngModelChange)="onSearchInput()"
+        (keydown)="onInputKeydown($event)"
+        (focus)="onInputFocus()"
+        placeholder="Search movies by title..."
+        #searchInput
+        autocomplete="off"
+        aria-label="Search movies"
+        [attr.aria-busy]="isLoading"
+      />
+      
+      @if (searchValue) {
+        <button 
+          class="clear-btn" 
+          (click)="clearSearch()" 
+          type="button"
+          aria-label="Clear search"
+        >
+          <fa-icon [icon]="faTimes" aria-hidden="true"></fa-icon>
+        </button>
+      }
+      
+      @if (isLoading) {
+        <fa-icon 
+          [icon]="faSpinner" 
+          class="spinner-icon" 
+          aria-hidden="true"
+          aria-label="Searching"
+        ></fa-icon>
+      }
+    </div>
+    
+    <button 
+      class="search-btn" 
+      (click)="searchMovie()" 
+      [disabled]="!searchValue.trim() || isLoading"
+      type="button"
+      aria-label="Search movies"
+    >
+      <fa-icon [icon]="faMagnifyingGlass" aria-hidden="true"></fa-icon>
+      <span>Search</span>
+    </button>
+  </div>
+</section>
+
+<!-- Section des résultats -->
+<section class="results-section" aria-label="Movie results">
+  <!-- État de chargement -->
+  @if (isLoading) {
+    <div class="loading-state" aria-live="polite" aria-busy="true">
+      <div class="loading-content">
+        <fa-icon [icon]="faSpinner" class="loading-spinner fa-spin" aria-hidden="true"></fa-icon>
+        <p class="loading-text">
+          @if (showPopular) {
+            Loading popular movies...
+          } @else {
+            Searching for "{{ searchValue }}"...
+          }
+        </p>
+      </div>
+    </div>
+  }
+  
+  <!-- État d'erreur -->
+  @else if (searchError) {
+    <div class="error-state" role="alert">
+      <div class="error-content">
+        <h3>Unable to Load Results</h3>
+        <p>Please check your connection and try again.</p>
+        <button 
+          class="retry-btn" 
+          (click)="searchValue ? searchMovie() : loadPopularMovies()"
+          type="button"
+        >
+          <span>Try Again</span>
+        </button>
+      </div>
+    </div>
+  }
+  
+  <!-- Résultats -->
+  @else {
+    @if (movies.length === 0 && !searchValue && !isLoading) {
+      <!-- État initial -->
+      <div class="initial-state">
+        <div class="initial-content">
+          <fa-icon [icon]="faSearch" class="initial-icon" aria-hidden="true"></fa-icon>
+          <h2>Discover Amazing Movies</h2>
+          <p>Search for movies or browse popular ones below</p>
+        </div>
+      </div>
+    }
+    
+    @else if (movies.length === 0 && searchValue && !isLoading) {
+      <!-- Aucun résultat -->
+      <div class="no-results-state">
+        <div class="no-results-content">
+          <fa-icon [icon]="faSearch" class="no-results-icon" aria-hidden="true"></fa-icon>
+          <h3>No Movies Found</h3>
+          <p>We couldn't find any movies matching "<strong>{{ searchValue }}</strong>"</p>
+          <button 
+            class="reset-btn-large" 
+            (click)="resetToPopular()"
+            type="button"
+          >
+            <fa-icon [icon]="faFilm" aria-hidden="true"></fa-icon>
+            <span>Browse Popular Movies</span>
+          </button>
+        </div>
+      </div>
+    }
+    
+    @else if (movies.length > 0) {
+      <!-- Header des résultats -->
+      <div class="results-header">
+        @if (showPopular) {
+          <fa-icon [icon]="faFire" class="results-icon"></fa-icon>
+          <h2>Popular Movies</h2>
+          <p class="results-count">{{ movies.length }} movies trending now</p>
+        } @else {
+          <fa-icon [icon]="faSearch" class="results-icon"></fa-icon>
+          <h2>Search Results</h2>
+          <p class="results-count">
+            {{ movies.length }} result{{ movies.length !== 1 ? 's' : '' }} for 
+            "<strong>{{ searchValue }}</strong>"
+          </p>
+          <button 
+            class="reset-btn" 
+            (click)="resetToPopular()"
+            type="button"
+          >
+            <fa-icon [icon]="faTimes"></fa-icon>
+            <span>Show Popular</span>
+          </button>
+        }
+      </div>
+      
+      <!-- Grille de résultats -->
+      <div class="movies-grid">
+        @for (movie of movies; track trackByMovieId($index, movie); let i = $index) {
+          <div class="movie-card" (click)="navigateToMovie(movie.id)">
+            <!-- Image du film -->
+            <div class="movie-image">
+              @if (movie.poster_path) {
+                <img
+                  [src]="getImageUrl(movie.poster_path, 'w300')"
+                  [alt]="movie.title + ' poster'"
+                  loading="lazy"
+                  (error)="handleImageError($event)"
+                />
+              } @else {
+                <div class="no-poster">
+                  <fa-icon [icon]="faImage"></fa-icon>
+                  <span>No poster</span>
+                </div>
+              }
+              
+              <!-- Note -->
+              <div class="movie-rating">
+                <fa-icon [icon]="faStar"></fa-icon>
+                <span>{{ movie.vote_average?.toFixed(1) || 'N/A' }}</span>
+              </div>
+            </div>
+            
+            <!-- Informations -->
+            <div class="movie-info">
+              <h3 class="movie-title">{{ movie.title }}</h3>
+              
+              <div class="movie-meta">
+                @if (movie.release_date) {
+                  <span>
+                    <fa-icon [icon]="faCalendar"></fa-icon>
+                    {{ getMovieYear(movie.release_date) }}
+                  </span>
+                }
+                <span>
+                  <fa-icon [icon]="faUsers"></fa-icon>
+                  {{ formatVoteCount(movie.vote_count) }} votes
+                </span>
+              </div>
+              
+              <!-- Actions -->
+              <div class="movie-actions">
+                <button 
+                  class="wishlist-btn"
+                  [class.in-wishlist]="isInWishlist(movie.id)"
+                  (click)="toggleWishlist(movie, $event)"
+                  type="button"
+                >
+                  @if (isInWishlist(movie.id)) {
+                    <fa-icon [icon]="faHeartSolid"></fa-icon>
+                    <span>In Wishlist</span>
+                  } @else {
+                    <fa-icon [icon]="faHeartRegular"></fa-icon>
+                    <span>Wishlist</span>
+                  }
+                </button>
+                
+                <button class="details-btn" (click)="$event.stopPropagation(); navigateToMovie(movie.id)">
+                  <fa-icon [icon]="faInfoCircle"></fa-icon>
+                  <span>Details</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        }
+      </div>
+    }
+  }
+</section>

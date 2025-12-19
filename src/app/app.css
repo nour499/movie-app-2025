@@ -1,0 +1,10 @@
+.main-container {
+  min-height: calc(100vh - 80px);
+  background: linear-gradient(180deg, var(--bg) 0%, #1a1f36 100%);
+}
+
+.content-wrapper {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 0 20px;
+}

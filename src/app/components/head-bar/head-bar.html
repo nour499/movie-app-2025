@@ -1,0 +1,8 @@
+<header class="head-container">
+  <h1>🎬 Movie App</h1>
+
+  <button class="wishlist-btn" (click)="navigateTo()">
+    <fa-icon [icon]="faHeart" [ngStyle]="setHeartStyle()"></fa-icon>
+    <span>{{ movieService.wishList.length }}</span>
+  </button>
+</header>

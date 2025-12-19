@@ -1,0 +1,55 @@
+<div class="wishlist-container">
+  <h2>My Wishlist <span class="wishlist-count">{{ movieService.wishList.length }}</span></h2>
+
+  @if (movieService.wishList.length === 0) {
+    <div class="empty">
+      <h3>Your wishlist is empty</h3>
+      <p>Start adding your favorite movies to watch later</p>
+      <button (click)="goToMovies()">
+        <fa-icon [icon]="faFilm"></fa-icon>
+        Browse Movies
+      </button>
+    </div>
+  } @else {
+    <div class="movie-grid">
+      @for (movie of movieService.wishList; track movie.id) {
+        <div class="wishlist-movie-card">
+          <button class="remove-btn" (click)="removeFromWishlist(movie.id); $event.stopPropagation()" 
+                  title="Remove from wishlist">
+            <fa-icon [icon]="faTimes"></fa-icon>
+          </button>
+          
+          <div (click)="navigateTo(movie.id)" class="movie-image">
+            <img
+              [src]="'https://image.tmdb.org/t/p/w500/' + movie.poster_path"
+              [alt]="movie.title"
+              (error)="handleImageError($event)"
+            />
+            @if (!movie.poster_path) {
+              <div class="no-poster">
+                <fa-icon [icon]="faImage"></fa-icon>
+              </div>
+            }
+          </div>
+          
+          <div class="movie-content">
+            <h3 (click)="navigateTo(movie.id)">{{ movie.title }}</h3>
+            
+            <div class="movie-meta">
+              <span class="release-year">{{ movie.release_date | date: 'yyyy' }}</span>
+              <span class="rating">
+                <fa-icon [icon]="faStar"></fa-icon>
+                {{ movie.vote_average.toFixed(1) }}
+              </span>
+            </div>
+            
+            <button class="view-btn" (click)="navigateTo(movie.id)">
+              <fa-icon [icon]="faEye"></fa-icon>
+              View Details
+            </button>
+          </div>
+        </div>
+      }
+    </div>
+  }
+</div>
